@@ -145,9 +145,13 @@ export function extractFields(raw, hint) {
   const years = [...new Set((t.match(/\b(?:19|20)\d{2}\b/g) || []).map(Number))].filter(y => y >= 1990 && y <= maxYear).sort();
   const li = t.match(/\/\s*in\s*\/\s*([\w-]{3,})/i);
   const gh = t.match(/git\s*hub\s*[.,]?\s*com\s*\/\s*([\w-]{2,})/i);
-  const cut = s => (s || '').split(/\s*(?:[|•·;–—]|\b\d{4}\b)/)[0].trim();
-  const school = cut(lines.find(l => /universit|polytechnique|\bHEC\b|coll[eè]ge|[ée]cole|c[ée]gep|institut/i.test(l)));
-  const program = cut(lines.find(l => /\b(bachelor|master|b\.?\s?sc|m\.?\s?sc|bsc|msc|b\.?\s?eng|m\.?\s?eng|baccalaur[ée]at|ma[iî]trise|ph\.?\s?d|doctorat|mba|dess|dec)\b/i.test(l)));
+  const cut = s => (s || '').split(/\s*(?:[|•·;–—]|\b\d{4}\b)/)[0].replace(/[\s,;:(-]+$/, '').trim();
+  // A line often holds both, e.g. "McGill University | M.Sc. Statistics | 2026": keep only the matching part.
+  const part = (re) => { const l = lines.find(x => re.test(x)); return l ? (l.split(/\s*(?:[|•·;]| [–—] )\s*/).find(x => re.test(x)) || l) : ''; };
+  const SCHOOL_RE = /universit|polytechnique|\bHEC\b|coll[eè]ge|[ée]cole|c[ée]gep|institut/i;
+  const DEGREE_RE = /\b(bachelor|master|b\.?\s?sc|m\.?\s?sc|bsc|msc|b\.?\s?eng|m\.?\s?eng|baccalaur[ée]at|ma[iî]trise|ph\.?\s?d|doctorat|mba|dess|dec)\b/i;
+  const school = cut(part(SCHOOL_RE));
+  const program = cut(part(DEGREE_RE));
   const skills = SKILLS.filter(s => new RegExp(`(^|[^\\w+])${esc(s)}($|[^\\w+])`, s.length <= 2 ? '' : 'i').test(t));
   return {
     name: nameFrom(hint) || lines.slice(0, 8).map(nameFrom).find(Boolean) || '',
