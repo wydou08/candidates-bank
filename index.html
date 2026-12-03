@@ -23,6 +23,9 @@
   .prose { max-width: 760px; margin: 10px auto; }
   .prose h2 { font-size: 15px; margin-top: 18px; }
   .prose ul { padding-left: 20px; }
+  .prose { position: relative; }
+  .closex { position: absolute; top: 14px; right: 16px; border: 0; background: none; font-size: 22px; line-height: 1; color: var(--muted); padding: 4px 8px; }
+  .closex:hover { color: #1f2328; background: var(--bg); }
   body.dropping { outline: 3px dashed var(--accent); outline-offset: -8px; }
   h1 { font-size: 20px; margin: 0; }
   h2 { font-size: 15px; margin: 20px 0 8px; }
@@ -114,7 +117,7 @@
 <main id="app"><p class="muted">Loading…</p></main>
 <footer class="foot">
   <span id="footText"></span>
-  <a href="#" id="privacyLink">Privacy &amp; retention (Law 25)</a>
+  <a href="#" id="privacyLink">Privacy &amp; retention</a>
 </footer>
 <script type="module" src="js/app.js"></script>
 </body>

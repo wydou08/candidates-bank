@@ -9,6 +9,10 @@ export const APP = {
   footer: 'Candidate data stays in your own folder · this app is code only',
   privacyContact: 'your privacy office (contact to be added)',
   privacyReviewed: '',              // e.g. 'Reviewed with the privacy office on 2026-12-15'
+  // Which privacy laws apply to you, as shown on the built-in privacy page.
+  privacyLaws: 'the privacy laws that apply to you (for example GDPR in Europe, PIPEDA in Canada, or Québec\'s Law 25)',
+  // Your own privacy statement instead of the built-in page: an HTML file in this repo, e.g. 'privacy.html'.
+  privacyPage: '',
 };
 
 export const RETENTION = { activeMonths: 12, archiveMonths: 12 }; // 1 year active, then 1 year archived, then deleted

@@ -74,10 +74,15 @@ using it; the app checks for conflicting edits when you save.
 ## Privacy
 
 Resumes are parsed entirely in the browser: no resume content is sent to any outside service. The only network
-requests download the reading libraries (PDF.js and Tesseract.js) from a public CDN. The privacy page (footer link)
-describes retention and candidates' rights; set `APP.privacyContact` before you use the app with real candidates.
-It was written with Québec's Law 25 and PIPEDA in mind, but it isn't legal advice: check it with your own privacy
-office.
+requests download the reading libraries (PDF.js and Tesseract.js) from a public CDN. The footer's **Privacy & retention** page explains to your
+team how candidate data is stored, who can see it, how long it is kept and how candidates can have it removed. Make
+it yours in `js/schema.js`:
+
+- `privacyContact`: who to contact (required before real use).
+- `privacyLaws`: the laws you follow, e.g. `'GDPR'` or `'PIPEDA and Québec\'s Law 25'`.
+- `privacyPage`: point to your own statement instead, e.g. `'privacy.html'` (a fragment of HTML in this repo).
+
+The built-in page describes how the app is set up; it isn't legal advice, so check it with your own privacy office.
 
 ## Credits
 

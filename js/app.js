@@ -633,16 +633,28 @@ document.getElementById('appTitle').textContent = APP.title;
 document.getElementById('appSubtitle').textContent = APP.subtitle;
 document.getElementById('footText').textContent = APP.footer;
 
-function renderPrivacy() {
+async function renderPrivacy() {
   state.viewToken++;
   app.classList.remove('fill');
   revokePreview();
+  const back = () => (state.user ? renderBank() : start());
+  const shell = inner => {
+    app.innerHTML = `<div class="card prose"><button class="closex" id="closeP" aria-label="Close">×</button>${inner}<p><button id="back">Back</button></p></div>`;
+    document.getElementById('closeP').onclick = back;
+    document.getElementById('back').onclick = back;
+  };
+  // A team's own statement wins over the built-in page.
+  if (APP.privacyPage) {
+    try {
+      const r = await fetch(APP.privacyPage, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(r.status);
+      return shell(await r.text());
+    } catch { /* fall back to the built-in page */ }
+  }
   const { activeMonths: a, archiveMonths: b } = RETENTION;
-  app.innerHTML = `
-    <div class="card prose">
+  shell(`
       <h1>Privacy &amp; retention</h1>
-      <p class="muted">How this tool handles candidates' personal information, with Québec's Law 25 (the
-      <i>Act respecting the protection of personal information in the private sector</i>) and PIPEDA in mind.
+      <p class="muted">How this tool handles candidates' personal information, written with ${esc(APP.privacyLaws)} in mind.
       This page describes how the tool is set up; it is not legal advice.${APP.privacyReviewed ? ` ${esc(APP.privacyReviewed)}.` : ''}</p>
 
       <h2>What we collect and why</h2>
@@ -681,9 +693,7 @@ function renderPrivacy() {
       <h2>Questions or incidents</h2>
       <p>Contact ${esc(APP.privacyContact)}. If candidate data may have been exposed (wrong person given access, files shared by mistake), report it right away.</p>
 
-      <p><button id="back">Back</button></p>
-    </div>`;
-  document.getElementById('back').onclick = () => (state.user ? renderBank() : start());
+`);
 }
 document.getElementById('privacyLink').onclick = e => { e.preventDefault(); renderPrivacy(); };
 
