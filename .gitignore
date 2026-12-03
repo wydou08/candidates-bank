@@ -1,0 +1,10 @@
+# Never commit candidate data: it belongs in your data folder, not in the repo.
+candidates/
+resumes/
+archive/
+_users/
+*.pdf
+*.jpg
+*.jpeg
+.DS_Store
+Thumbs.db
