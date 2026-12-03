@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candidates Bank</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --line:#d0d7de; --bg:#f6f8fa; --muted:#57606a; --accent:#2e7d4f; --err:#cf222e; --warn:#9a6700; --ok:#1a7f37; }
+  * { box-sizing: border-box; }
+  :root { --brand:#1a5336; --brand-2:#2e7d4f; }
+  body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: #1f2328; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  header.brand { display: flex; align-items: center; gap: 14px; padding: 12px 24px; background: #fff; border-bottom: 3px solid var(--brand); }
+  header.brand .logo { height: 40px; width: auto; }
+  .app-title { font-size: 18px; font-weight: 700; color: var(--brand); letter-spacing: .2px; }
+  .app-subtitle { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); }
+  /* Header and footer stay put; only the middle scrolls. */
+  main#app { flex: 1; min-height: 0; overflow: auto; padding: 16px 24px; }
+  main#app.fill { overflow: hidden; display: flex; flex-direction: column; }
+  footer.foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 24px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+  footer.foot a { color: var(--muted); }
+  h2.section { font-size: 18px; margin: 0; }
+  .prose { max-width: 760px; margin: 10px auto; }
+  .prose h2 { font-size: 15px; margin-top: 18px; }
+  .prose ul { padding-left: 20px; }
+  body.dropping { outline: 3px dashed var(--accent); outline-offset: -8px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 20px 0 8px; }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); } .small { font-size: 12px; } .err { color: var(--err); } .grow { flex: 1; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 24px; }
+  .narrow { max-width: 520px; margin: 40px auto; }
+  .bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  button, .button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); background: #fff; border-radius: 6px; cursor: pointer; display: inline-block; }
+  button:hover, .button:hover { background: var(--bg); }
+  button:disabled { opacity: .5; cursor: default; }
+  .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .primary:hover { background: #1a5336; }
+  .danger { color: var(--err); border-color: #f1aeb5; }
+  input, select, textarea { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; width: 100%; background: #fff; }
+  input[type=checkbox] { width: auto; }
+  .row { display: flex; gap: 8px; }
+  .who { display: flex; flex-wrap: wrap; gap: 8px; }
+  .notice { background: #ddf4ff; border: 1px solid #b6e3ff; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
+  .notice.warn { background: #fff8c5; border-color: #eac54f; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+  .filters input#q { flex: 1 1 280px; width: auto; }
+  .filters select { width: auto; }
+  .filters label { white-space: nowrap; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--bg); font-weight: 600; user-select: none; }
+  .bank thead th { position: sticky; top: -16px; z-index: 2; box-shadow: 0 1px 0 var(--line); }
+  th.sortable { cursor: pointer; white-space: nowrap; } th.sortable:hover { background: #eaeef2; }
+  th .arrow { margin-left: 4px; font-size: 11px; color: #afb8c1; } th.sorted, th.sorted .arrow { color: var(--accent); }
+  .c0 { width: 28px; text-align: center; }
+  .tablebar { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+  .selcount { font-weight: 600; }
+  tr.picked td { background: #eef7f1; }
+  .scorecell { white-space: nowrap; }
+  .starbar { position: relative; display: inline-block; line-height: 1; font-size: 14px; color: #d8dee4; vertical-align: -1px; }
+  .starbar::before { content: "★★★★★"; }
+  .starbar .fill { position: absolute; left: 0; top: 0; overflow: hidden; white-space: nowrap; color: #e3a008; }
+  .starbar .fill::before { content: "★★★★★"; }
+  .bank tbody tr { cursor: pointer; } .bank tbody tr:hover { background: #eef7f1; }
+  tr.unseen td { font-weight: 600; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-weight: 500; }
+  .tag.hired { background: #dafbe1; border-color: #aceebb; color: var(--ok); }
+  td.empty { text-align: center; color: var(--muted); padding: 30px; }
+  /* Review screen: resume left, form right; each side scrolls on its own. */
+  .review { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .review > .bar { margin-bottom: 10px; }
+  .split { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .preview { height: 100%; border: 1px solid var(--line); border-radius: 8px; overflow: auto; background: var(--bg); }
+  .preview iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .preview img { width: 100%; display: block; }
+  .pad { padding: 16px; }
+  .pane { display: flex; flex-direction: column; min-height: 0; }
+  .pane-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
+  .pane .actions { display: flex; gap: 8px; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--line); background: #fff; }
+  .group { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 4px; margin-bottom: 14px; }
+  .group-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .group-head h3 { margin: 0; font-size: 14px; }
+  .group.committee { background: #f3f8f5; border-color: #cde3d5; border-left: 4px solid var(--brand-2); }
+  .group.scoring { background: #fffaf0; border-color: #f0dcae; border-left: 4px solid #e3a008; padding-bottom: 10px; }
+  form label { display: block; margin-bottom: 8px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .crit { display: grid; grid-template-columns: 150px auto 1fr; align-items: center; gap: 10px; padding: 4px 0; }
+  .crit-label { font-weight: 600; }
+  .stars { display: inline-flex; }
+  .star { border: 0; background: none; padding: 0 2px; font-size: 24px; line-height: 1; color: #d8dee4; cursor: pointer; }
+  .star:hover { background: none; }
+  .star.on { color: #e3a008; }
+  .crit-caption { min-width: 0; }
+  details { margin-bottom: 10px; }
+  table.scores { font-size: 12px; margin-top: 6px; }
+  pre.raw { white-space: pre-wrap; font-size: 11px; max-height: 240px; overflow: auto; background: var(--bg); padding: 8px; border-radius: 6px; }
+  @media (max-width: 900px) {
+    main#app.fill { overflow: auto; display: block; }
+    .split { display: block; } .preview { height: 60vh; margin-bottom: 14px; }
+    .pane-body { overflow: visible; } .crit { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>
+</head>
+<body>
+<header class="brand">
+  <img src="assets/logo.png" alt="" class="logo" onerror="this.remove()">
+  <div class="titles">
+    <div class="app-title" id="appTitle"></div>
+    <div class="app-subtitle" id="appSubtitle">Candidates Bank</div>
+  </div>
+</header>
+<main id="app"><p class="muted">Loading…</p></main>
+<footer class="foot">
+  <span id="footText"></span>
+  <a href="#" id="privacyLink">Privacy &amp; retention (Law 25)</a>
+</footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
