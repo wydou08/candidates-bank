@@ -6,5 +6,11 @@ _users/
 *.pdf
 *.jpg
 *.jpeg
+# ...except the fictional demo resumes
+!demo/resumes/*
+
+# OS and editor files
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
