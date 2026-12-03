@@ -49,6 +49,35 @@ export async function connect(handle) {
   return handle.name;
 }
 
+/* ---------- demo mode: an in-memory folder with the same API as a real one ---------- */
+const notFound = n => Object.assign(new Error(`"${n}" not found`), { name: 'NotFoundError' });
+class MemFile {
+  constructor(name) { this.kind = 'file'; this.name = name; this.blob = new Blob([]); }
+  async getFile() { return new File([this.blob], this.name, { type: this.blob.type }); }
+  async createWritable() {
+    const parts = [];
+    return { write: async d => { parts.push(d); }, close: async () => { this.blob = new Blob(parts, { type: parts[0]?.type || '' }); } };
+  }
+}
+class MemDir {
+  constructor(name) { this.kind = 'directory'; this.name = name; this.items = new Map(); }
+  async #get(n, Kind, create) {
+    let h = this.items.get(n);
+    if (!h) { if (!create) throw notFound(n); h = new Kind(n); this.items.set(n, h); }
+    return h;
+  }
+  getDirectoryHandle(n, o = {}) { return this.#get(n, MemDir, o.create); }
+  getFileHandle(n, o = {}) { return this.#get(n, MemFile, o.create); }
+  async removeEntry(n) { if (!this.items.delete(n)) throw notFound(n); }
+  async *entries() { yield* this.items.entries(); }
+}
+/* Start with an empty in-memory folder. Nothing is written to disk; reloading the page clears it. */
+export async function connectDemo() {
+  root = new MemDir('Demo');
+  for (const d of DIRS) await root.getDirectoryHandle(d, { create: true });
+  return 'Demo data (this tab only)';
+}
+
 const dir = name => root.getDirectoryHandle(name);
 
 export async function readJSON(dirName, file) {

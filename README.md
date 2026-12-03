@@ -5,10 +5,13 @@ automatically, and keep every candidate in one searchable, sortable table. Each 
 on their own, and other members' scores stay hidden until you have saved yours, so the person who met a candidate
 doesn't sway everyone else.
 
+**[Try the live demo](https://wydou08.github.io/candidates-bank/#demo)**: fictional candidates, works in any modern
+browser, nothing is saved.
+
 It needs **no server, no database and no install**. The app is static files you can host anywhere (GitHub Pages
 works). All candidate data lives in a folder **you** choose, so it never leaves your own storage.
 
-<!-- Add a screenshot here: docs/screenshot.png -->
+![Candidates Bank: the candidate table, in demo mode](docs/screenshot.png)
 
 ## Features
 
@@ -36,7 +39,8 @@ works). All candidate data lives in a folder **you** choose, so it never leaves 
 3. **Open it in Chrome or Edge**, click **Choose data folder**, allow editing, then pick your name (or add
    yourself under "I'm new"). The app creates everything else it needs in the folder.
 
-> The app uses the browser's File System Access API, which Chrome and Edge support. Firefox and Safari don't yet.
+> Real use needs the browser's File System Access API: Chrome and Edge have it; in Brave, enable
+> `brave://flags/#file-system-access-api`. Firefox and Safari don't support it yet, but they can run the demo.
 
 ## Make it yours
 
@@ -60,6 +64,9 @@ To show a logo, add `assets/logo.png`. It's hidden automatically when the file i
 | `resumes/` | The original resume files (PDF, JPG, PNG) |
 | `archive/` | Archived candidates (one `.json` each) |
 | `_users/` | One file per member: which candidates they've seen, and their scores |
+
+The `demo/` folder in this repo holds the fictional resumes used by the demo. Every name, email and phone number in
+it is made up.
 
 Everything is plain JSON, so your data is never locked into this app. Don't edit the files by hand while people are
 using it; the app checks for conflicting edits when you save.

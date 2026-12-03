@@ -1,5 +1,6 @@
 import * as store from './store.js';
 import { parseFile, extractFields } from './parse.js';
+import { seedDemo } from './demo.js';
 import {
   RETENTION, SOURCES, LOOKING_FOR, CANDIDATE_STATUS, STAGES, CRITERIA,
   label, slugify, newId, blankCandidate, monthsSince, today, APP,
@@ -18,13 +19,13 @@ const state = {
   q: '', source: '', stage: '', looking: '', unseenOnly: false, showArchive: false,
   sort: { key: 'dateSubmitted', dir: -1 },
   queue: [], batchDefaults: {}, previewUrl: null, viewToken: 0,
-  selecting: false, selected: new Set(),
+  selecting: false, selected: new Set(), demo: false,
 };
 
 /* ================= helpers ================= */
 const options = (list, v) => list.map(([k, l]) => `<option value="${esc(k)}"${k === (v ?? '') ? ' selected' : ''}>${esc(l)}</option>`).join('');
 const members = () => state.users.filter(u => !u.former);
-const initials = n => n.split(/\s+/).map(w => w[0] || '').join('').toUpperCase().slice(0, 3);
+const initials = n => n.split(/\s+/).filter(w => /^\p{L}/u.test(w)).map(w => w[0]).join('').toUpperCase().slice(0, 3);
 const dirOf = c => (c.archivedAt ? 'archive' : 'candidates');
 
 function scorerAvg(s) {
@@ -47,9 +48,33 @@ function revokePreview() {
 }
 
 /* ================= start ================= */
+async function startDemo() {
+  app.innerHTML = '<p class="muted">Loading demo candidates…</p>';
+  if (location.hash !== '#demo') history.replaceState(null, '', '#demo');   // a reload restarts the demo
+  try {
+    state.demo = true;
+    state.folder = await store.connectDemo();
+    await seedDemo(CRITERIA);
+    await loadAll();
+    chooseUser();
+  } catch (e) {
+    app.innerHTML = `<div class="card narrow"><h1>Demo unavailable</h1><p class="err">${esc(e.message)}</p></div>`;
+  }
+}
+
 async function start() {
+  if (location.hash === '#demo') return startDemo();
   if (!('showDirectoryPicker' in window)) {
-    app.innerHTML = `<div class="card narrow"><h1>Unsupported browser</h1><p class="err">This browser can't open folders. Please use Microsoft Edge or Google Chrome.</p></div>`;
+    app.innerHTML = `
+      <div class="card narrow">
+        <h1>This browser can't open folders</h1>
+        <p>Real use needs Google Chrome or Microsoft Edge, which let a web page open a folder on your computer.
+        In Brave, turn it on at <code>brave://flags/#file-system-access-api</code>, then relaunch.
+        Firefox and Safari don't support it yet.</p>
+        <p>You can still try everything with fictional candidates:</p>
+        <button class="primary" id="demo">Try the demo</button>
+      </div>`;
+    document.getElementById('demo').onclick = startDemo;
     return;
   }
   const saved = await store.savedFolder();
@@ -62,7 +87,9 @@ async function start() {
       ${saved ? `<button class="primary" id="reconnect">Open "${esc(saved.name)}"</button>` : ''}
       <button ${saved ? '' : 'class="primary"'} id="pick">${saved ? 'Choose another folder' : 'Choose data folder'}</button>
       <p class="err" id="err"></p>
+      <p class="muted small">Just looking? <a href="#demo" id="demo">Try the demo</a> with fictional candidates. Nothing is saved.</p>
     </div>`;
+  document.getElementById('demo').onclick = e => { e.preventDefault(); startDemo(); };
   const go = async h => {
     try { state.folder = await store.connect(h); await loadAll(); chooseUser(); }
     catch (e) { if (e.name !== 'AbortError') document.getElementById('err').textContent = e.message; }
@@ -117,13 +144,13 @@ async function deleteCandidateFiles(c) {
 /* ================= who are you ================= */
 function chooseUser() {
   app.classList.remove('fill');
-  const remembered = ls.get('rdb.user');
+  const remembered = state.demo ? null : ls.get('rdb.user');
   const found = state.users.find(u => u.slug === remembered);
   if (found) { state.user = found; return renderBank(); }
   app.innerHTML = `
     <div class="card narrow">
       <h1>Who are you?</h1>
-      <p>Pick your name. This browser will remember it.</p>
+      <p>${state.demo ? 'Demo: pick a fictional member, or add yourself below. Alex and Sam have already scored a few candidates.' : 'Pick your name. This browser will remember it.'}</p>
       <div class="who">${members().map(u => `<button data-slug="${esc(u.slug)}">${esc(u.name)}</button>`).join('') || '<p class="muted">No members yet.</p>'}</div>
       <h2>I'm new</h2>
       <form id="newUser" class="row"><input name="name" placeholder="First and last name" required><button class="primary">Add me</button></form>
@@ -144,7 +171,7 @@ function chooseUser() {
 function setUser(u) {
   state.user = u;
   u.seen ||= {}; u.scores ||= {};
-  ls.set('rdb.user', u.slug);
+  if (!state.demo) ls.set('rdb.user', u.slug);
   renderBank();
 }
 
@@ -225,6 +252,7 @@ function renderBank() {
       <span class="grow"></span>
       <label class="button primary">+ Add resumes<input type="file" id="addFiles" accept=".pdf,image/*" multiple hidden></label>
     </header>
+    ${state.demo ? `<div class="notice warn"><b>Demo mode:</b> fictional candidates, kept in this browser tab only. Add, score or delete freely; reloading the page resets everything. <a href="./">Leave demo</a></div>` : ''}
     ${state.notices.map(n => `<div class="notice">${esc(n)}</div>`).join('')}
     <div class="filters">
       <input id="q" placeholder="Search name, school, skills, resume text…" value="${esc(state.q)}">
@@ -267,7 +295,7 @@ function renderBank() {
   document.getElementById('fLooking').onchange = e => { state.looking = e.target.value; rerender(); };
   document.getElementById('fUnseen').onchange = e => { state.unseenOnly = e.target.checked; rerender(); };
   document.getElementById('fArchive').onchange = e => { state.showArchive = e.target.checked; rerender(); };
-  document.getElementById('switchUser').onclick = e => { e.preventDefault(); ls.set('rdb.user', ''); state.user = null; chooseUser(); };
+  document.getElementById('switchUser').onclick = e => { e.preventDefault(); if (!state.demo) ls.set('rdb.user', ''); state.user = null; chooseUser(); };
   document.getElementById('membersLink').onclick = e => { e.preventDefault(); renderMembers(); };
   document.getElementById('addFiles').onchange = e => { enqueue([...e.target.files]); };
 
